@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Parking</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            background: #a7d8ff;
+            color: #002b45;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            gap: 10px;
+        }
+
+        select {
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+        }
+
+        #time {
+            position: absolute;
+            right: 20px;
+            font-size: 14px;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .basement {
+            background: rgba(255,255,255,0.5);
+            padding: 15px;
+            border-radius: 12px;
+            width: fit-content;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(7, 60px);
+            gap: 10px;
+            justify-content: center;
+            border-top: 2px dashed white;
+            border-bottom: 2px dashed white;
+            padding: 10px 0;
+        }
+
+        .slot {
+            width: 55px;
+            height: 55px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .slot:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+
+        .free {
+            background: #27ca1f;
+            color: white;
+        }
+
+        .occupied {
+            background: red;
+            color: white;
+        }
+
+        .nearest {
+            border: 3px solid yellow;
+            box-shadow: 0 0 15px yellow;
+        }
+
+        #counts, #nearest {
+            margin-top: 10px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Parking</h1>
+
+<div class="top-bar">
+    <select id="filter" onchange="render()">
+        <option value="ALL">All Basements</option>
+        <option value="B1">B1</option>
+        <option value="B2">B2</option>
+        <option value="B3">B3</option>
+    </select>
+
+    <div id="time"></div>
+</div>
+
+<div id="counts"></div>
+<div id="nearest"></div>
+
+<div class="container" id="parking"></div>
+
+<script>
+let data = {};
+
+window.onload = loadData;
+
+function loadData() {
+    fetch('./data.json')
+    .then(res => res.json())
+    .then(d => {
+        data = d.parking;
+        render();
+    });
+}
+
+function render() {
+    let filter = document.getElementById("filter").value;
+    let html = "";
+    let total=0, free=0, occupied=0;
+    let nearestSlot = null;
+
+    for (let b in data) {
+
+        if(filter !== "ALL" && filter !== b) continue;
+
+        html += `
+        <div class="basement">
+            <h3>${b}</h3>
+            <div class="grid">
+        `;
+
+        data[b].forEach((s,i) => {
+            total++;
+
+            let isNearest = false;
+
+            if(s==0){
+                free++;
+                if(!nearestSlot){
+                    nearestSlot = ${b}-${i+1};
+                    isNearest = true;
+                }
+            } else {
+                occupied++;
+            }
+
+            html += `<div class="slot ${s==0?'free':'occupied'} ${isNearest?'nearest':''}"
+                onclick="toggle('${b}',${i})">
+                ${i+1}<br>${s==0?'🅿️':'🚗'}
+            </div>`;
+        });
+
+        html += </div></div>;
+    }
+
+    document.getElementById("parking").innerHTML = html;
+
+    document.getElementById("counts").innerText =
+        Total: ${total} | Free: ${free} | Occupied: ${occupied};
+
+    document.getElementById("nearest").innerText =
+        "Nearest Slot: " + (nearestSlot || "No Slot");
+
+    document.getElementById("time").innerText =
+        "Updated: " + new Date().toLocaleTimeString();
+}
+
+function toggle(b,i){
+    data[b][i] = data[b][i] === 0 ? 1 : 0;
+    render();
+}
+</script>
+
+</body>
+</html>
